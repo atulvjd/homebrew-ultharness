@@ -28,8 +28,8 @@ jobs:
         run: |
           brew tap atulvjd/ultharness "$GITHUB_WORKSPACE"
           if brew help trust >/dev/null 2>&1; then
-            brew trust --formula atulvjd/ultharness/newtv1
+            brew trust --formula atulvjd/ultharness/ultharness
           fi
-          brew install --build-from-source atulvjd/ultharness/newtv1
+          brew install --build-from-source atulvjd/ultharness/ultharness
       - name: Validate installed app
-        run: brew test atulvjd/ultharness/newtv1
+        run: brew test atulvjd/ultharness/ultharness

@@ -19,7 +19,7 @@ ultharness
 
 If Homebrew asks you to trust the formula, review [Formula/ultharness.rb](Formula/ultharness.rb), run `brew trust --formula atulvjd/ultharness/ultharness`, then retry. The initial build takes a few minutes. Quit any other Ultharness copy before launching the Homebrew version.
 
-Homebrew installs Node.js as a dependency. The app uses stable links to its Node, npm and npx executables so Homebrew can update the runtime and its libraries. Keep Node installed while using Ultharness. No developer workspace, `.env` file, credentials or local database is packaged.
+Homebrew installs Node.js as a dependency. The app uses small executable wrappers pointing to Homebrew's stable Node, npm and npx paths so Homebrew can update the runtime and its libraries. Keep Node installed while using Ultharness. No developer workspace, `.env` file, credentials or local database is packaged.
 
 ## macOS security and permissions
 

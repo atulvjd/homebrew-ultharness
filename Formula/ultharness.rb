@@ -5,8 +5,8 @@ class Ultharness < Formula
   version "0.15.0"
   sha256 "82b48661ca4a1ebd1fc45a4eff0c828eddb7646dce610374786bba1b563a0c48"
 
-  depends_on "node"
   depends_on macos: :sonoma
+  depends_on "node"
 
   def install
     app = buildpath/"Ultharness.app"
@@ -20,10 +20,21 @@ class Ultharness < Formula
 
     # The desktop launcher expects runtime/node, npm and npx. Use the declared
     # Homebrew dependency at its stable opt path, including its shared libraries.
+    # Scripts keep external symlinks out of the signed application bundle.
     runtime = resources/"runtime"
     runtime.mkpath
     %w[node npm npx].each do |command|
-      runtime.install_symlink Formula["node"].opt_bin/command
+      argument = if command == "node"
+        ""
+      else
+        command_path = formula_opt_bin("node")/command
+        "\"#{command_path}\" "
+      end
+      (runtime/command).write <<~SH
+        #!/bin/bash
+        exec "#{formula_opt_bin("node")}/node" #{argument}"$@"
+      SH
+      (runtime/command).chmod 0755
     end
 
     (contents/"Info.plist").write <<~XML
@@ -55,8 +66,22 @@ class Ultharness < Formula
            "-o", contents/"MacOS/Ultharness"
     system "/usr/bin/xcrun", "swift", "-module-cache-path", cache,
            "desktop/make-icon.swift", buildpath/"Ultharness.iconset"
-    system "/usr/bin/iconutil", "-c", "icns", buildpath/"Ultharness.iconset",
-           "-o", resources/"Ultharness.icns"
+    # Wrap the upstream PNGs in ICNS without iconutil's graphics-service dependency.
+    icon_types = {
+      "icp4" => "icon_16x16.png",
+      "icp5" => "icon_32x32.png",
+      "icp6" => "icon_32x32@2x.png",
+      "ic07" => "icon_128x128.png",
+      "ic08" => "icon_256x256.png",
+      "ic09" => "icon_512x512.png",
+      "ic10" => "icon_512x512@2x.png",
+    }
+    chunks = +"".b
+    icon_types.each do |type, filename|
+      data = (buildpath/"Ultharness.iconset"/filename).binread
+      chunks << type << [data.bytesize + 8].pack("N") << data
+    end
+    (resources/"Ultharness.icns").binwrite("icns" + [chunks.bytesize + 8].pack("N") + chunks)
     system "/usr/bin/codesign", "--force", "--sign", "-", app
     system "/usr/bin/codesign", "--verify", "--deep", "--strict", app
     prefix.install app
@@ -101,7 +126,7 @@ class Ultharness < Formula
     end
     node = resources/"runtime/node"
     assert_match(/^v\d+\./, shell_output("#{node} --version"))
-    assert_match(/^\d+\./, shell_output("#{node} #{resources}/runtime/npm --version"))
+    assert_match(/^\d+\./, shell_output("#{resources}/runtime/npm --version"))
 
     # Exercise the installed engine and frontend with isolated temporary data.
     (testpath/"smoke.mjs").write <<~JS
