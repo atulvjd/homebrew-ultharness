@@ -1,0 +1,35 @@
+name: Test source formula
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+    steps:
+      - name: Check out the exact tap commit
+        shell: bash
+        run: |
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Build and install from source
+        shell: bash
+        run: |
+          brew tap atulvjd/ultharness "$GITHUB_WORKSPACE"
+          if brew help trust >/dev/null 2>&1; then
+            brew trust --formula atulvjd/ultharness/newtv1
+          fi
+          brew install --build-from-source atulvjd/ultharness/newtv1
+      - name: Validate installed app
+        run: brew test atulvjd/ultharness/newtv1
